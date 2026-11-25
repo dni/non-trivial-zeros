@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeta Zeros from Primes</title>
+<meta name="description" content="Reconstructing the non-trivial zeros of the Riemann zeta function from a handful of primes, following Connes–Consani–Moscovici's Weil-form construction, and why a naive Hilbert–Pólya fit fails.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <p class="eyebrow">A numerical experiment · <span id="generated"></span></p>
+    <h1>Zeta zeros from a handful of primes</h1>
+    <p class="lede">
+      The non-trivial zeros of the Riemann zeta function have no known closed form. But a finite
+      matrix built from nothing except the primes up to 13 reproduces the first zeros to dozens of
+      digits. This page shows that construction, a naive approach that fails, and exactly where the
+      mathematics is still open.
+    </p>
+    <div class="tiles" id="tiles"></div>
+    <p class="note">
+      <strong>Status of the Riemann Hypothesis:</strong> unproved. Nothing here is a proof; the
+      construction below is the numerical side of a programme whose remaining steps are
+      stated in the last section.
+    </p>
+  </header>
+
+  <section>
+    <h2>1. The dream: an operator whose eigenvalues are the zeros</h2>
+    <p>
+      The Hilbert–Pólya idea: if the zeros ½ + iγ<sub>n</sub> are such that the γ<sub>n</sub> are the
+      eigenvalues of a self-adjoint operator, they are real, and the Riemann Hypothesis follows. The
+      naive way to look for one is to <em>fit</em> it: find a potential V(x) such that
+      H = −d²/dx² + V(x) has eigenvalues γ<sub>1</sub>, …, γ<sub>200</sub>, then see whether it predicts
+      γ<sub>201</sub>, …, γ<sub>300</sub>.
+    </p>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Potential whose spectrum is the first 200 zeros</span>
+        <span class="fig-sub">The smooth part comes from the zero-counting formula; the wiggles were fitted to the zeros.</span>
+      </figcaption>
+      <div class="chart" id="chart-potential"></div>
+    </figure>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Fitted zeros vs. predicted zeros</span>
+        <span class="fig-sub">Error in units of the mean gap between zeros. Left of the line: fitted. Right: held out.</span>
+      </figcaption>
+      <div class="chart" id="chart-heldout"></div>
+    </figure>
+    <p id="potential-verdict"></p>
+  </section>
+
+  <section>
+    <h2>2. The Weil-form construction (Connes–Consani–Moscovici, 2025)</h2>
+    <p>
+      Instead of fitting, build the operator from the primes. Weil's explicit formula says a sum over
+      primes equals a sum over zeta zeros. Restricting Weil's quadratic form to functions supported on
+      [1/λ, λ] gives a matrix that involves only the prime powers k ≤ λ² and the Gamma factor:
+    </p>
+    <ol class="steps">
+      <li>Pick a cutoff x = λ² and list the prime powers k ≤ x.</li>
+      <li>Build the (2N+1)×(2N+1) matrix τ = W<sub>0,2</sub> − W<sub>ℝ</sub> − Σ<sub>k≤x</sub> Λ(k) k<sup>−½</sup> q(log k) in a Fourier basis.</li>
+      <li>Take the eigenvector ξ of its smallest eigenvalue.</li>
+      <li>The real zeros of the Fourier transform ξ̂(z) are the approximate γ<sub>n</sub>.</li>
+    </ol>
+    <p>No zeta zero is used anywhere; the zeros below are only the benchmark.</p>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Recovered zeros on the critical line</span>
+        <span class="fig-sub">Top: the critical strip 0 &lt; Re(s) &lt; 1, where all non-trivial zeros lie; RH says they all sit on Re(s) = ½.
+          Bottom: Hardy's Z(t), ζ along that line made real, whose sign changes are the zeros. Rings: zeros recovered from primes ≤ 13 (λ² = 14), shaded by correct digits.</span>
+      </figcaption>
+      <div class="legend" id="critical-legend"></div>
+      <div class="chart" id="chart-critical"></div>
+    </figure>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Correct digits of each recovered zero</span>
+        <span class="fig-sub" id="digits-sub"></span>
+      </figcaption>
+      <div class="chart" id="chart-digits"></div>
+    </figure>
+    <div class="table-head">
+      <h3>The zeros, digit by digit</h3>
+      <div class="seg" role="radiogroup" aria-label="Prime cutoff" id="cutoff-picker"></div>
+    </div>
+    <p class="small">Highlighted digits agree with the true zero. Prime powers used: <span id="primes-used"></span>.</p>
+    <div class="table-wrap"><table class="zeros" id="zeros-table"></table></div>
+  </section>
+
+  <section>
+    <h2>3. Where it is still open</h2>
+    <p>
+      The paper reduces RH to statements about this matrix as λ → ∞. If the smallest eigenvalue
+      μ<sub>λ</sub> tends to 0, RH holds (their Cor. 3.8). Two steps are unproved: that the bottom
+      eigenvalue is always <em>simple</em> with an <em>even</em> eigenvector, and that the eigenvector
+      converges. Here is what the numbers say at fixed truncation N = <span class="sweepN">40</span>.
+    </p>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Smallest eigenvalue μ₁ as more primes enter</span>
+        <span class="fig-sub">log₁₀ μ₁ against x = λ², sampled every 0.5. It drops both as primes join and as the interval [1/λ, λ] grows.</span>
+      </figcaption>
+      <div class="chart" id="chart-mu"></div>
+    </figure>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Is the bottom eigenvalue simple?</span>
+        <span class="fig-sub">log₁₀(μ₂/μ₁): orders of magnitude between the two smallest eigenvalues.</span>
+      </figcaption>
+      <div class="chart" id="chart-gap"></div>
+    </figure>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Zeros recovered to within 10⁻⁶</span>
+        <span class="fig-sub">At fixed N, more primes help until the basis is too small for the longer interval.</span>
+      </figcaption>
+      <div class="chart" id="chart-count"></div>
+    </figure>
+    <p id="sweep-verdict"></p>
+  </section>
+
+  <section>
+    <h2>What this does and does not show</h2>
+    <ul>
+      <li><strong>Does:</strong> a short list of primes determines the low zeros to extraordinary precision, through a self-adjoint construction with real spectrum.</li>
+      <li><strong>Does not:</strong> prove anything about all zeros. Finite N and λ give numerical evidence only; the paper gives no convergence rate.</li>
+      <li><strong>Why it works:</strong> the explicit formula. Minimising the quadratic form forces ξ̂ to nearly vanish at the low zeros.</li>
+      <li><strong>Why the fit failed:</strong> the fluctuations of the zeros encode the primes; a generic potential has no access to them, so fitting memorises instead of explaining.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ul class="small">
+      <li>A. Connes, C. Consani, H. Moscovici, <a href="https://arxiv.org/abs/2511.22755">Zeta Spectral Triples</a>, arXiv:2511.22755 (2025).</li>
+      <li>A. Connes, C. Consani, H. Moscovici, <a href="https://arxiv.org/abs/2310.18423">Zeta zeros and prolate wave operators</a>, arXiv:2310.18423.</li>
+      <li>A. Connes, C. Consani, <a href="https://arxiv.org/abs/2106.01715">Spectral Triples and Zeta-Cycles</a>, arXiv:2106.01715.</li>
+    </ul>
+    <p class="small">Reproduce: <code>python weil_form.py 13 120 200</code>, <code>python sweep.py 40 120</code>, <code>python hp_potential.py</code>, then <code>python build_site.py</code>.</p>
+  </section>
+</main>
+<div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
