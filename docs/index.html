@@ -88,6 +88,20 @@
     </div>
     <p class="small">Highlighted digits agree with the true zero. Prime powers used: <span id="primes-used"></span>.</p>
     <div class="table-wrap"><table class="zeros" id="zeros-table"></table></div>
+    <h3>Is the matrix right?</h3>
+    <p>
+      The matrix is built from primes alone. Weil's explicit formula says the same entries can be written as a
+      sum over the zeta zeros, so computing them a second way, from the first 50–299 known zeros plus the smooth
+      density above them, is an independent check of the implementation.
+    </p>
+    <figure>
+      <figcaption>
+        <span class="fig-title">Prime side minus zero side</span>
+        <span class="fig-sub">Mean difference over all entries of the 13×13 matrix at λ² = 13, against 1/T for a zero cutoff T. The line extrapolates to T → ∞.</span>
+      </figcaption>
+      <div class="chart" id="chart-validation"></div>
+    </figure>
+    <p id="validation-verdict"></p>
   </section>
 
   <section>
@@ -96,28 +110,30 @@
       The paper reduces RH to statements about this matrix as λ → ∞. If the smallest eigenvalue
       μ<sub>λ</sub> tends to 0, RH holds (their Cor. 3.8). Two steps are unproved: that the bottom
       eigenvalue is always <em>simple</em> with an <em>even</em> eigenvector, and that the eigenvector
-      converges. Here is what the numbers say at fixed truncation N = <span class="sweepN">40</span>.
+      converges. The matrix is a truncation to 2N+1 basis functions, and enlarging the basis can only lower
+      μ₁, so every computed value is an upper bound on the true μ<sub>λ</sub>. The first question is therefore
+      how large N must be.
     </p>
     <figure>
       <figcaption>
+        <span class="fig-title">How large must the matrix be?</span>
+        <span class="fig-sub">log₁₀ μ₁ against truncation N at fixed prime cutoff. Each line falls until the basis resolves the minimiser, then levels off; larger λ needs much larger N. Every third point was recomputed with 60 more digits, and spot checks with a 64× finer quadrature, without change.</span>
+      </figcaption>
+      <div class="chart" id="chart-nseries"></div>
+    </figure>
+    <figure>
+      <figcaption>
         <span class="fig-title">Smallest eigenvalue μ₁ as more primes enter</span>
-        <span class="fig-sub">log₁₀ μ₁ against x = λ², sampled every 0.5. It drops both as primes join and as the interval [1/λ, λ] grows.</span>
+        <span class="fig-sub">log₁₀ μ₁ against x = λ². Lines: two sweeps with truncation too small at large λ. Large dots: the value N → ∞ levels off at (hollow where it is still falling, so only an upper bound).</span>
       </figcaption>
       <div class="chart" id="chart-mu"></div>
     </figure>
     <figure>
       <figcaption>
         <span class="fig-title">Is the bottom eigenvalue simple?</span>
-        <span class="fig-sub">log₁₀(μ₂/μ₁): orders of magnitude between the two smallest eigenvalues.</span>
+        <span class="fig-sub">log₁₀(μ₂/μ₁), orders of magnitude between the two smallest eigenvalues, with N = 16 ln x.</span>
       </figcaption>
       <div class="chart" id="chart-gap"></div>
-    </figure>
-    <figure>
-      <figcaption>
-        <span class="fig-title">Zeros recovered to within 10⁻⁶</span>
-        <span class="fig-sub">At fixed N, more primes help until the basis is too small for the longer interval.</span>
-      </figcaption>
-      <div class="chart" id="chart-count"></div>
     </figure>
     <p id="sweep-verdict"></p>
   </section>
@@ -126,7 +142,7 @@
     <h2>What this does and does not show</h2>
     <ul>
       <li><strong>Does:</strong> a short list of primes determines the low zeros to extraordinary precision, through a self-adjoint construction with real spectrum.</li>
-      <li><strong>Does not:</strong> prove anything about all zeros. Finite N and λ give numerical evidence only; the paper gives no convergence rate.</li>
+      <li><strong>Does not:</strong> prove anything about all zeros. Finite N and λ give numerical evidence only; the paper gives no convergence rate, and μ<sub>λ</sub> converges in N far more slowly than the zeros do, so the computed μ values are upper bounds.</li>
       <li><strong>Why it works:</strong> the explicit formula. Minimising the quadratic form forces ξ̂ to nearly vanish at the low zeros.</li>
       <li><strong>Why the fit failed:</strong> the fluctuations of the zeros encode the primes; a generic potential has no access to them, so fitting memorises instead of explaining.</li>
     </ul>
@@ -136,7 +152,7 @@
       <li>A. Connes, C. Consani, H. Moscovici, <a href="https://arxiv.org/abs/2310.18423">Zeta zeros and prolate wave operators</a>, arXiv:2310.18423.</li>
       <li>A. Connes, C. Consani, <a href="https://arxiv.org/abs/2106.01715">Spectral Triples and Zeta-Cycles</a>, arXiv:2106.01715.</li>
     </ul>
-    <p class="small">Reproduce: <code>python weil_form.py 13 120 200</code>, <code>python sweep.py 40 120</code>, <code>python hp_potential.py</code>, then <code>python build_site.py</code>.</p>
+    <p class="small">Reproduce: <code>python weil_form.py 13 120 200</code>, <code>python validate_matrix.py</code>, <code>python sweep.py 40 120</code>, <code>python sweep.py scaled 0</code>, <code>python n_series.py 30 40,80,120,160,200,240</code>, <code>python hp_potential.py</code>, then <code>python build_site.py</code>.</p>
   </section>
 </main>
 <div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>

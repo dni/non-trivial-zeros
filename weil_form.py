@@ -36,8 +36,12 @@ def _gl_nodes(L, pieces, degree):
     return [(h * (i + (t + 1) / 2), h / 2 * w) for i in range(pieces) for t, w in base]
 
 
-def weil_matrix(lam, N):
-    """Matrix of QW_lambda = W02 - W_R - sum_p W_p on the basis V_n, |n| <= N (Sec. 4, Eqs. 4.2-4.4, Lemma 2.3)."""
+def weil_matrix(lam, N, quad=(1, 6)):
+    """Matrix of QW_lambda = W02 - W_R - sum_p W_p on the basis V_n, |n| <= N (Sec. 4, Eqs. 4.2-4.4, Lemma 2.3).
+
+    quad = (pieces per basis frequency, mpmath Gauss-Legendre degree d, i.e. 3 * 2^(d-1) nodes per piece)
+    for the archimedean integrals; (2, 12) gives the same mu as (1, 6) to all printed digits.
+    """
     L = 2 * mpmath.log(lam)
     pi, th = mp.pi, 2 * mp.pi / L
     primes = von_mangoldt_terms(float(mpmath.exp(L)) * (1 + 1e-12))
@@ -45,7 +49,7 @@ def weil_matrix(lam, N):
     # archimedean integrals for all n at once:
     #   A_n = int sin(n th x) rho(x) dx,  C_n = int (e^{x/2} 2 (L - x) cos(n th x) / L - 2) / (e^x - e^-x) dx
     A, C = [mpmath.mpf(0)] * (N + 1), [mpmath.mpf(0)] * (N + 1)
-    for x, w in _gl_nodes(L, max(N, 8), 6):
+    for x, w in _gl_nodes(L, quad[0] * max(N, 8), quad[1]):
         ex, sh = mpmath.exp(x / 2), mpmath.exp(x) - mpmath.exp(-x)
         rw, dw, cw = w * ex / sh, w * 2 * (L - x) / L * ex / sh, 2 * w / sh
         rot, z = mpmath.expj(th * x), mpmath.mpc(1)
@@ -119,9 +123,9 @@ def reference_zeros(n, dps):
     return [mpmath.mpf(s) for s in have["zeros"][:n]]
 
 
-def run(x, N, dps):
+def run(x, N, dps, quad=(1, 6)):
     mp.dps = dps
-    T, L, primes = weil_matrix(mpmath.sqrt(x), N)
+    T, L, primes = weil_matrix(mpmath.sqrt(x), N, quad)
     mu, xi = smallest_eigvec(T, dps - 20)
     asym = max(abs(xi[N + j] - xi[N - j]) for j in range(N + 1)) / max(abs(v) for v in xi)
     return {"x": x, "N": N, "dps": dps, "L": L, "prime_powers": [k for k, _ in primes],

@@ -1,6 +1,6 @@
 "use strict";
 
-const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
+const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
 const SVGNS = "http://www.w3.org/2000/svg";
 const tooltip = document.getElementById("tooltip");
 
@@ -53,7 +53,7 @@ function chart(host, opts) {
   const draw = () => {
     host.querySelector("svg")?.remove();
     const W = Math.max(280, host.clientWidth), H = opts.height || Math.round(Math.min(340, Math.max(220, W * 0.45)));
-    const m = { l: 52, r: 14, t: 10, b: 42 };
+    const m = { l: 52, r: opts.right || 14, t: 10, b: 42 };
     const sx = (v) => m.l + ((v - xd[0]) / (xd[1] - xd[0])) * (W - m.l - m.r);
     const sy = (v) => H - m.b - ((v - ydom[0]) / (ydom[1] - ydom[0])) * (H - m.t - m.b);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "" });
@@ -83,7 +83,8 @@ function chart(host, opts) {
         });
         el("path", { d, fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
       }
-      if (s.dots) s.points.forEach((p) => el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: s.r || 3, fill: c, stroke: "var(--surface-1)", "stroke-width": 1 }, svg));
+      if (s.dots) s.points.forEach((p) => el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: s.r || 3, fill: s.hollow?.(p) ? "var(--surface-1)" : c, stroke: s.hollow?.(p) ? c : "var(--surface-1)", "stroke-width": s.hollow?.(p) ? 2 : 1 }, svg));
+      if (s.endLabel) { const p = s.points[s.points.length - 1]; el("text", { class: "endlbl", x: sx(p[0]) + 6, y: sy(p[1]) + 4 }, svg).textContent = s.endLabel; }
     });
 
     // hover layer
@@ -213,37 +214,64 @@ function digits(weil) {
   });
 }
 
-function sweep(rows) {
-  const ids = ["chart-mu", "chart-gap", "chart-count"];
-  if (!rows.length) { ids.forEach((id) => chart(document.getElementById(id), { series: [] })); return; }
-  document.querySelectorAll(".sweepN").forEach((s) => (s.textContent = rows[0].N));
-  const xf = { label: "prime cutoff x", fmt: (v) => v.toFixed(1) };
+function validation(v) {
+  const host = document.getElementById("chart-validation");
+  if (!v) { chart(host, { series: [] }); return; }
+  const pts = v.rows.map((r) => [1 / r.T, r.offset * 1e3, r]);
+  const xmax = Math.max(...pts.map((p) => p[0]));
+  chart(host, {
+    label: "Prime side minus zero side against inverse zero cutoff",
+    series: [
+      { name: "mean entry difference", line: false, dots: true, r: 4, points: pts },
+      { name: `fit ${v.c.toFixed(3)}/T + c₀`, points: [[0, v.offset_at_infinity * 1e3], [xmax, (v.c * xmax + v.offset_at_infinity) * 1e3]] },
+    ],
+    x: { label: "1 / T  (T = height of the last zero used)", domain: [0, xmax * 1.05], fmt: (v) => `1/T = ${v.toFixed(5)}`, tick: (t) => t.toFixed(3) },
+    y: { label: "difference × 10⁻³", domain: [0, Math.max(...pts.map((p) => p[1])) * 1.1], fmt: (y, p) => p[2] ? `${(y / 1e3).toExponential(2)} using ${p[2].n_zeros} zeros (spread ${p[2].spread.toExponential(1)})` : `${(y / 1e3).toExponential(2)}` },
+  });
+  document.getElementById("validation-verdict").innerHTML =
+    `Entries are up to ${v.max_entry.toFixed(2)} in size. With finitely many zeros the two sides differ by a constant that shrinks like 1/T, and that constant is the same for every entry to within ${Math.max(...v.rows.map((r) => r.spread)).toExponential(0)}. ` +
+    `Extrapolated to T → ∞ the difference is ${v.offset_at_infinity.toExponential(1)}: the prime-side matrix and the zeros agree.`;
+}
+
+function sweep(rows, scaled, ns) {
+  const ids = ["chart-nseries", "chart-mu", "chart-gap"];
+  if (!rows.length || !ns.length) { ids.forEach((id) => chart(document.getElementById(id), { series: [] })); return; }
+  const pow = (v) => `μ₁ = 10^${v.toFixed(2)}`;
+  chart(document.getElementById("chart-nseries"), {
+    label: "log10 of the smallest eigenvalue against truncation N, one line per prime cutoff",
+    right: 56,
+    series: ns.map((s) => ({ name: `λ² = ${s.x}`, endLabel: `λ² = ${s.x}`, dots: true, r: 3, points: s.points })),
+    x: { label: "truncation N  (matrix size 2N+1)" }, y: { label: "log₁₀ μ₁", fmt: pow },
+  });
+  const conv = ns.map((s) => [s.x, s.last, s]);
   chart(document.getElementById("chart-mu"), {
-    label: "log10 of the smallest eigenvalue against prime cutoff",
-    series: [{ name: "log₁₀ μ₁", dots: true, r: 2.5, points: rows.map((r) => [r.x, Math.log10(r.mu1)]) }],
-    x: xf, y: { label: "log₁₀ μ₁", fmt: (v) => `μ₁ = 10^${v.toFixed(2)}` },
+    label: "log10 of the smallest eigenvalue against prime cutoff, at fixed, growing and converged truncation",
+    series: [
+      { name: `fixed N = ${rows[0].N}`, dots: true, r: 2, points: rows.map((r) => [r.x, Math.log10(r.mu1)]) },
+      { name: "N = 16 ln x", dots: true, r: 2, points: scaled.map((r) => [r.x, Math.log10(r.mu1), r]) },
+      { name: "N → ∞ (hollow: still falling, upper bound)", line: false, dots: true, r: 5, hollow: (p) => !p[2].converged, points: conv },
+    ],
+    x: { label: "prime cutoff x = λ²", fmt: (v) => v.toFixed(1) },
+    y: { label: "log₁₀ μ₁", fmt: (v, p) => pow(v) + (p[2]?.points ? ` at N = ${p[2].points[p[2].points.length - 1][0]}${p[2].converged ? "" : ", still falling"}` : p[2]?.N ? ` at N = ${p[2].N}` : "") },
   });
   chart(document.getElementById("chart-gap"), {
     label: "log10 ratio of second to first eigenvalue",
-    series: [{ name: "log₁₀(μ₂/μ₁)", dots: true, r: 2.5, points: rows.map((r) => [r.x, Math.log10(r.mu2 / r.mu1)]) }],
-    x: xf, y: { label: "log₁₀(μ₂/μ₁)", fmt: (v) => `μ₂/μ₁ = 10^${v.toFixed(2)}` },
+    series: [{ name: "log₁₀(μ₂/μ₁)", dots: true, r: 2.5, points: scaled.map((r) => [r.x, Math.log10(r.mu2 / r.mu1), r]) }],
+    x: { label: "prime cutoff x = λ²", fmt: (v) => v.toFixed(0) }, y: { label: "log₁₀(μ₂/μ₁)", fmt: (v, p) => `μ₂/μ₁ = 10^${v.toFixed(2)} (N = ${p[2].N})` },
   });
-  chart(document.getElementById("chart-count"), {
-    label: "Number of zeros recovered to 1e-6",
-    series: [{ name: "zeros within 10⁻⁶", dots: true, r: 2.5, points: rows.map((r) => [r.x, r["zeros_1e-6"]]) }],
-    x: xf, y: { label: "zeros", fmt: (v) => `${v} zeros` },
-  });
-  const gaps = rows.map((r) => Math.log10(r.mu2 / r.mu1));
-  const minGap = Math.min(...gaps.slice(1));
-  const flip = rows.find((r, i) => i > 1 && r.asym2 > 1 && rows[i - 1].asym2 < 1);
-  const rises = rows.slice(1).filter((r, i) => r.mu1 > rows[i].mu1).map((r) => r.x);
+  const done = ns.filter((s) => s.converged), open = ns.filter((s) => !s.converged);
+  const minGap = Math.min(...scaled.filter((r) => r.x >= 2.5).map((r) => Math.log10(r.mu2 / r.mu1)));
+  const asym = Math.max(...ns.map((s) => s.max_asym1), ...scaled.map((r) => r.asym1));
+  const lastN = (s) => s.points[s.points.length - 1][0];
   document.getElementById("sweep-verdict").innerHTML =
-    `<strong>What the sweep shows.</strong> ` +
-    `(1) μ₁ falls by ~80 orders of magnitude as x goes from 2 to ${rows[rows.length - 1].x}, consistent with μ<sub>λ</sub> → 0. ` +
-    (rises.length ? `It rises slightly at x = ${rises.join(", ")}: at fixed N the basis on a longer interval is a different subspace, so this μ₁ only bounds the true μ<sub>λ</sub> from above and need not be monotone. ` : "") +
-    `(2) The bottom eigenvalue is simple at every cutoff (for x ≥ 2.5, μ₂ ≥ 10<sup>${minGap.toFixed(1)}</sup> μ₁) and its eigenvector is even to working precision. That is the paper's unproved step 1, holding numerically here. ` +
-    (flip ? `(3) Near x = ${flip.x} the <em>second</em> eigenvector switches from even to odd, and the gap drops from ~10<sup>6.8</sup> to ~10<sup>3.5</sup>: a level crossing worth watching at larger λ. ` : "") +
-    `(4) The zero count peaks and then falls because N = ${rows[0].N} is too small for long intervals; the error on γ₁ keeps shrinking (to ${Number(rows[rows.length - 1].err_gamma1).toExponential(1)} at x = ${rows[rows.length - 1].x}).`;
+    `<strong>What the numbers show.</strong> ` +
+    `(1) Truncation matters more than anything else: at fixed λ, μ₁ keeps falling as N grows until it levels off, and the N it needs grows quickly with λ. ` +
+    (done.length ? `Levelled off: ${done.map((s) => `λ² = ${s.x} at 10<sup>${s.last.toFixed(1)}</sup>`).join(", ")}. ` : "") +
+    (open.length ? `Still falling at the largest N computed: ${open.map((s) => `λ² = ${s.x} (below 10<sup>${s.last.toFixed(0)}</sup> at N = ${lastN(s)})`).join(", ")}. ` : "") +
+    `Both sweeps therefore overstate μ<sub>λ</sub> badly at large λ, and a decay law fitted to them describes the truncation, not λ. ` +
+    `(2) The converged values fall steeply, consistent with μ<sub>λ</sub> → 0, the condition that implies RH (Cor. 3.8). ${ns.length} points cannot establish a limit or a rate. ` +
+    `(3) The bottom eigenvalue is simple wherever it was checked (μ₂ ≥ 10<sup>${minGap.toFixed(1)}</sup> μ₁ for x ≥ 2.5, N = 16 ln x) and its eigenvector is even to ${asym.toExponential(0)}: the paper's unproved step 1, holding numerically. ` +
+    `A level crossing seen at fixed N = ${rows[0].N} near x ≈ 28 disappears once N grows with λ.`;
 }
 
 /* Critical strip (top) and Hardy Z(t) (bottom), sharing the t axis. */
@@ -340,7 +368,8 @@ fetch("data.json").then((r) => r.json()).then((data) => {
   criticalLine(data.critical, data.weil);
   digits(data.weil);
   zerosTable(data.weil);
-  sweep(data.sweep);
+  validation(data.validation);
+  sweep(data.sweep, data.sweep_scaled || [], data.n_series || []);
 }).catch((e) => {
   document.querySelector(".lede").insertAdjacentHTML("afterend", `<p class="note">Could not load data.json (${e.message}).</p>`);
 });

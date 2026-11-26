@@ -10,6 +10,8 @@
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
   --match-bg: #cde2fb;
   --accent: #2a78d6;
   --acc-1: #86b6ef;
@@ -30,6 +32,8 @@
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
     --match-bg: #184f95;
     --accent: #6da7ec;
     --acc-1: #2a78d6;
@@ -50,6 +54,8 @@
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
   --match-bg: #184f95;
   --accent: #6da7ec;
   --acc-1: #2a78d6;
@@ -132,3 +138,4 @@ table.zeros .miss { color: var(--text-muted); }
 .chart .crit { stroke: var(--text-secondary); stroke-width: 1.5; }
 .legend span.ring::before { background: none; border: 2px solid var(--c); width: 8px; height: 8px; }
 .legend span.tick::before { border-radius: 0; width: 2px; height: 12px; }
+.chart .endlbl { fill: var(--text-secondary); font-size: 11px; }

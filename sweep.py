@@ -31,11 +31,12 @@ def second_eigvec(T, v1, iters=200, tol_digits=30):
     return (v.T * T * v)[0], [v[i] for i in range(T.rows)]
 
 
-def main(N, dps, xs, tag=""):
-    mp.dps = dps  # reference zeros must be parsed at working precision
-    exact = reference_zeros(130, 80)
+def main(N_of, dps_of, xs, name):
     rows = []
     for x in xs:
+        N, dps = N_of(x), dps_of(x)
+        mp.dps = dps  # reference zeros must be parsed at working precision
+        exact = reference_zeros(130, 80)
         r = run(mpmath.mpf(x), N, dps)
         mu2, v2 = second_eigvec(r["T"], r["xi"])
         asym2 = max(abs(v2[N + j] - v2[N - j]) for j in range(N + 1)) / max(abs(v) for v in v2)
@@ -44,15 +45,22 @@ def main(N, dps, xs, tag=""):
         good = next((i for i, d in enumerate(diffs) if d > 1e-6), len(diffs))
         row = {"x": x, "N": N, "mu1": float(r["mu"]), "mu2": float(mu2), "asym1": float(r["asymmetry"]),
                "asym2": float(asym2), "zeros_1e-6": good, "err_gamma1": diffs[0] if diffs else None,
-               "n_primes": len(r["prime_powers"])}
+               "n_primes": len(r["prime_powers"]), "dps": dps}
         rows.append(row)
         print(json.dumps(row), flush=True)
-        (OUT / f"sweep_N{N}{tag}.json").write_text(json.dumps(rows, indent=1))
+        (OUT / f"{name}.json").write_text(json.dumps(rows, indent=1))
 
 
 if __name__ == "__main__":
-    N = int(sys.argv[1]) if len(sys.argv) > 1 else 40
-    dps = int(sys.argv[2]) if len(sys.argv) > 2 else 100
+    # usage: sweep.py N dps [shard shards]        fixed truncation, x = 2..40 step 0.5
+    #        sweep.py scaled 0 [shard shards]     N = round(16 log x), x = 2..100 step 1
+    mode = sys.argv[1] if len(sys.argv) > 1 else "40"
     shard, shards = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, 1)
-    xs = [float(v) for v in np.arange(2, 40.01, 0.5)][shard::shards]
-    main(N, dps, xs, f"_part{shard}" if shards > 1 else "")
+    part = f"_part{shard}" if shards > 1 else ""
+    if mode == "scaled":
+        xs = [float(v) for v in np.arange(2, 100.01, 1)][shard::shards]
+        main(lambda x: max(8, round(16 * np.log(x))), lambda x: int(100 + 45 * np.log(x)), xs, f"sweep_scaled{part}")
+    else:
+        N, dps = int(mode), int(sys.argv[2]) if len(sys.argv) > 2 else 100
+        xs = [float(v) for v in np.arange(2, 40.01, 0.5)][shard::shards]
+        main(lambda x: N, lambda x: dps, xs, f"sweep_N{N}{part}")
