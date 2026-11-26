@@ -244,12 +244,22 @@ function sweep(rows, scaled, ns) {
     x: { label: "truncation N  (matrix size 2N+1)" }, y: { label: "log₁₀ μ₁", fmt: pow },
   });
   const conv = ns.map((s) => [s.x, s.last, s]);
+  // least-squares line through the levelled-off values: log10 mu = a + b x
+  const fitPts = conv.filter((p) => p[2].converged);
+  let fit = null;
+  if (fitPts.length >= 3) {
+    const n = fitPts.length, mx = fitPts.reduce((t, p) => t + p[0], 0) / n, my = fitPts.reduce((t, p) => t + p[1], 0) / n;
+    const b = fitPts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / fitPts.reduce((t, p) => t + (p[0] - mx) ** 2, 0);
+    fit = { a: my - b * mx, b, resid: Math.max(...fitPts.map((p) => Math.abs(p[1] - (my - b * mx) - b * p[0]))) };
+  }
+  const xs = conv.map((p) => p[0]);
   chart(document.getElementById("chart-mu"), {
     label: "log10 of the smallest eigenvalue against prime cutoff, at fixed, growing and converged truncation",
     series: [
       { name: `fixed N = ${rows[0].N}`, dots: true, r: 2, points: rows.map((r) => [r.x, Math.log10(r.mu1)]) },
       { name: "N = 16 ln x", dots: true, r: 2, points: scaled.map((r) => [r.x, Math.log10(r.mu1), r]) },
       { name: "N → ∞ (hollow: still falling, upper bound)", line: false, dots: true, r: 5, hollow: (p) => !p[2].converged, points: conv },
+      ...(fit ? [{ name: `fit ${fit.a.toFixed(1)} − ${(-fit.b).toFixed(2)} λ²`, points: [Math.min(...xs), Math.max(...xs)].map((v) => [v, fit.a + fit.b * v]) }] : []),
     ],
     x: { label: "prime cutoff x = λ²", fmt: (v) => v.toFixed(1) },
     y: { label: "log₁₀ μ₁", fmt: (v, p) => pow(v) + (p[2]?.points ? ` at N = ${p[2].points[p[2].points.length - 1][0]}${p[2].converged ? "" : ", still falling"}` : p[2]?.N ? ` at N = ${p[2].N}` : "") },
@@ -269,7 +279,9 @@ function sweep(rows, scaled, ns) {
     (done.length ? `Levelled off: ${done.map((s) => `λ² = ${s.x} at 10<sup>${s.last.toFixed(1)}</sup>`).join(", ")}. ` : "") +
     (open.length ? `Still falling at the largest N computed: ${open.map((s) => `λ² = ${s.x} (below 10<sup>${s.last.toFixed(0)}</sup> at N = ${lastN(s)})`).join(", ")}. ` : "") +
     `Both sweeps therefore overstate μ<sub>λ</sub> badly at large λ, and a decay law fitted to them describes the truncation, not λ. ` +
-    `(2) The converged values fall steeply, consistent with μ<sub>λ</sub> → 0, the condition that implies RH (Cor. 3.8). ${ns.length} points cannot establish a limit or a rate. ` +
+    `(2) The converged values fall steeply, consistent with μ<sub>λ</sub> → 0, the condition that implies RH (Cor. 3.8). ` +
+    (fit ? `They lie on a straight line in λ²: log₁₀ μ<sub>λ</sub> ≈ ${fit.a.toFixed(1)} − ${(-fit.b).toFixed(2)} λ², i.e. μ<sub>λ</sub> ≈ e<sup>−${(-fit.b * Math.LN10).toFixed(1)} λ²</sup>, within ${fit.resid.toFixed(2)} decades at all ${fitPts.length} levelled-off points. ` +
+      `That is an empirical rate from ${fitPts.length} points, not a proof that μ<sub>λ</sub> → 0, and the plateaus still creep down slowly with N. ` : "") +
     `(3) The bottom eigenvalue is simple wherever it was checked (μ₂ ≥ 10<sup>${minGap.toFixed(1)}</sup> μ₁ for x ≥ 2.5, N = 16 ln x) and its eigenvector is even to ${asym.toExponential(0)}: the paper's unproved step 1, holding numerically. ` +
     `A level crossing seen at fixed N = ${rows[0].N} near x ≈ 28 disappears once N grows with λ.`;
 }

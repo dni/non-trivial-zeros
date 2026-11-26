@@ -13,9 +13,10 @@ Numerical experiments on constructing the non-trivial zeros of the Riemann zeta 
 - `sweep.py`: smallest eigenvalue, spectral gap and eigenvector evenness against the cutoff λ²: the quantities
   behind the paper's open steps. `sweep.py 40 120` keeps N = 40; `sweep.py scaled 0` uses N = 16 ln λ².
 - `n_series.py`: smallest eigenvalue against the truncation N at fixed λ². Truncation can only raise μ, and μ
-  converges in N far more slowly than the zeros do: it levels off at N ≈ 80 for λ² = 13 and N ≈ 200 for λ² = 30,
-  and is still falling at N = 240 for λ² = 50. So both sweeps overstate μ_λ at large λ, and a decay rate
-  for μ_λ needs the converged values, not the sweeps.
+  converges in N far more slowly than the zeros do: it levels off at N ≈ 80 for λ² = 13, ≈ 200 for λ² = 30 and
+  ≈ 300 for λ² = 40, and is still falling at N = 360 for λ² = 50. So both sweeps overstate μ_λ at large λ.
+  The levelled-off values at λ² = 13, 20, 30, 40 fit log₁₀ μ_λ ≈ 11.4 − 5.37 λ² (μ_λ ≈ e^(−12.4 λ²)) to within
+  0.11 decades: an empirical rate from four points, not a proof.
 - `build_site.py`: collects `out/*.json` into `docs/data.json` for the GitHub Pages site in `docs/`.
 
 The Riemann Hypothesis remains unproved; these are numerical experiments, not a proof.
